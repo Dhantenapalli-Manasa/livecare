@@ -1,43 +1,76 @@
 from django.shortcuts import render, redirect
-from .models import user,AdminUser    
+from django.db import IntegrityError, transaction
+from django.contrib.auth.hashers import check_password, make_password
+from .models import user as User, AdminUser
 from django.contrib import messages
-from django.contrib.auth.hashers import check_password  
 
-def register(request): 
+
+def register(request):
     if request.method == 'POST':
-       username = request.POST.get('username')
-       email = request.POST.get('email')
-       password1 = request.POST.get('password1')
-       password2 = request.POST.get('password2')
-       address = request.POST.get('address')
-       user.objects.create(
-           username=username,email=email, password1=password1,
-           password2=password2,address=address)
-       return redirect('login')
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        password1 = request.POST.get('password1', '')
+        password2 = request.POST.get('password2', '')
+        address = request.POST.get('address', '').strip()
+        values = {'username': username, 'email': email, 'address': address}
+
+        if not username or not email or not password1:
+            return render(request, 'registration.html', {
+                'error': 'Please complete all required fields.',
+                'values': values,
+            })
+        if password1 != password2:
+            return render(request, 'registration.html', {
+                'error': 'Passwords do not match.',
+                'values': values,
+            })
+        if User.objects.filter(email__iexact=email).exists():
+            return render(request, 'registration.html', {
+                'error': 'An account with that email already exists. Please log in or use another email.',
+                'values': values,
+            })
+        if User.objects.filter(username=username).exists():
+            return render(request, 'registration.html', {
+                'error': 'That username is already in use.',
+                'values': values,
+            })
+
+        try:
+            with transaction.atomic():
+                account = User.objects.create(
+                    username=username,
+                    email=email,
+                    password1=make_password(password1),
+                    password2='',
+                    address=address,
+                )
+        except IntegrityError:
+            return render(request, 'registration.html', {
+                'error': 'An account with that email already exists. Please log in or use another email.',
+                'values': values,
+            })
+
+        request.session['user_id'] = account.id
+        request.session['username'] = account.username
+        return redirect('home')
     return render(request, 'registration.html')
-
-
-
 
 
 def login_view(request):
     if request.method == "POST":
-        username = request.POST.get("username")
-        password = request.POST.get("password")
+        username = request.POST.get("username", '').strip()
+        password = request.POST.get("password", '')
 
-        # Check if email exists
         try:
-            user = user.objects.get(username=username)
-        except user.DoesNotExist:
-            messages.error(request, "Invalid email or password")
+            account = User.objects.get(username=username)
+        except User.DoesNotExist:
+            messages.error(request, "Invalid username or password.")
             return redirect("login")
 
-        # Validate password
-        if check_password(password, user.password):
-            # Create session
-            request.session["user_id"] = user.id
-            request.session["username"] = user.username
-            return redirect("home")  # change where you want
+        if check_password(password, account.password1):
+            request.session["user_id"] = account.id
+            request.session["username"] = account.username
+            return redirect("home")
         else:
             messages.error(request, "Invalid username or password")
             return redirect("login")
@@ -93,7 +126,9 @@ def admin_logout(request):
 
 
 def home(request):
-    return render(request, 'landing.html')
+    return render(request, 'landing.html', {
+        'username': request.session.get('username'),
+    })
 
 def location(request):
     return render(request, 'location.html')

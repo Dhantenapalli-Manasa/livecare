@@ -20,13 +20,15 @@
     }
 
     .controls { margin-top: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
-    button {
+    button, .controls a {
       padding: 10px 14px;
       background:#0b63a9;
       color:white;
       border: none;
       border-radius: 6px;
       cursor:pointer;
+      text-decoration: none;
+      font-size: 13px;
     }
   </style>
 
@@ -89,13 +91,13 @@
         ✏️ Type Location Manually
       </button>
 
-      <button onclick="window.location.href= " {% url 'hospitalavailable' %}" style="background:green;">
+      <a href="{% url 'hospitalavailable' %}" style="background:green;">
         🏥 Find Hospitals
-      </button>
+      </a>
 
-      <button onclick="window.location.href='/'" style="background:red;">
-        ⬅ Back to Landing Page
-      </button>
+      <a href="{% url 'home' %}" style="background:red;">
+        ⬅ Back to Home
+      </a>
 
   </div>
 

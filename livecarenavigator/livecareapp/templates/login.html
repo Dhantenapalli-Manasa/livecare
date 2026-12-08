@@ -30,7 +30,7 @@
             </div>
         {% endif %}
         
-        <form method="POST" >
+        <form method="POST" action="{% url 'login_view' %}">
             {% csrf_token %}
             
             <div class="form-group">
@@ -49,7 +49,7 @@
                 {% endif %}
             </div>
             
-            <a href="{% url 'home' %}"  class="btn-login">login</a>
+            <button type="submit" class="btn-login">Login</button>
         </form>
         
         <p class="signup-link">
@@ -119,6 +119,10 @@
         font-weight: 600;
         cursor: pointer;
         transition: background-color 0.3s;
+    }
+
+    .btn-login {
+        box-sizing: border-box;
     }
     
     .btn-login:hover {
